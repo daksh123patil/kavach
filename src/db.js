@@ -68,8 +68,10 @@ class VaultDatabase {
   constructor(config) {
     this.config = config;
     this.pool = null;
-    fs.mkdirSync(config.dataDir, { recursive: true });
-    fs.mkdirSync(config.blobsDir, { recursive: true });
+    if (config.storageBackend !== 'mysql') {
+      fs.mkdirSync(config.dataDir, { recursive: true });
+      fs.mkdirSync(config.blobsDir, { recursive: true });
+    }
   }
 
   async init() {
