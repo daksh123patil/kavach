@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<%- include('partials/head', { title: 'Admin Sign In' }) %>
+<body class="auth-body">
+  <div class="auth-topbar">
+    <div class="container auth-topbar-inner">
+      <a href="/login" class="brand-inline">
+        <img src="/static/img/kavach-logo-admin.svg" alt="Kavach Admin logo" class="brand-logo brand-logo-sm">
+        <span class="brand-name">Kavach <span class="role-tag">Admin</span></span>
+      </a>
+      <div class="auth-topbar-actions">
+        <a href="/login" class="subtle-link">User Sign In</a>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch color theme" title="Switch dark / light mode">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+          <span class="theme-label">Light</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <main class="auth-shell">
+    <%- include('partials/flash', { flashes }) %>
+
+    <div class="narrow-panel">
+      <section class="card auth-card">
+        <div class="card-shield-row">
+          <img src="/static/img/kavach-logo-admin.svg" alt="Kavach Admin logo" class="brand-logo brand-logo-lg">
+          <div>
+            <h2>Admin Console Sign In</h2>
+            <p class="muted">Manage accounts, lockouts, and security activity without accessing anyone's private files.</p>
+          </div>
+        </div>
+
+        <div class="privacy-callout">
+          <strong>Privacy promise:</strong> Administrators can only see account health, file counts, and anonymous storage sizes — never user passwords, filenames, or file contents.
+        </div>
+
+        <% if (!adminExists) { %>
+          <div class="privacy-callout warning-callout">
+            <strong>No admin account yet:</strong> Run <code class="mono">npm run create-admin</code> in your terminal inside the project folder to create your first admin account safely.
+          </div>
+        <% } %>
+
+        <form method="post" action="/admin/login" class="form-stack" autocomplete="on">
+          <input type="hidden" name="csrf_token" value="<%= csrfToken %>">
+
+          <div class="field">
+            <label for="username">Admin username</label>
+            <input id="username" name="username" type="text" value="<%= username %>" placeholder="Enter admin username" autocomplete="username" required autofocus>
+          </div>
+
+          <div class="field">
+            <label for="password">Admin password</label>
+            <div class="password-wrap">
+              <input id="password" name="password" type="password" placeholder="Enter admin password" autocomplete="current-password" required>
+              <button type="button" class="toggle-pw" data-target="password" aria-label="Show password">Show</button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">Open Admin Console</button>
+        </form>
+
+        <div class="auth-switch">
+          Looking for your personal files? <a href="/login">Go to user sign in</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <%- include('partials/footer') %>
+</body>
+</html>

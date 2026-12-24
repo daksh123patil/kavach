@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<%- include('partials/head', { title: 'My Files' }) %>
+<body>
+  <%- include('partials/topbar') %>
+
+  <main class="container">
+    <%- include('partials/flash', { flashes }) %>
+
+    <section class="page-head page-head-split">
+      <div>
+        <h1>My Private Files</h1>
+        <p class="muted">Every file is scrambled and sealed before saving. Only your password can unlock them.</p>
+      </div>
+      <div class="privacy-badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path d="M9.5 12l1.8 1.8 3.7-3.8"/>
+        </svg>
+        <span>Names &amp; contents hidden</span>
+      </div>
+    </section>
+
+    <section class="stats-grid" aria-label="Vault summary">
+      <div class="stat-card">
+        <span class="stat-label">Saved Files</span>
+        <span class="stat-value"><%= totalFiles %></span>
+        <span class="stat-meta">Up to <%= maxFileMb %> MB each</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Locked Space</span>
+        <span class="stat-value"><%= formatBytes(totalCipherBytes) %></span>
+        <span class="stat-meta">Stored in scrambled form</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Safety Check</span>
+        <span class="stat-value <%= tamperedCount > 0 ? 'text-danger' : 'text-success' %>">
+          <% if (totalFiles === 0) { %>
+            Ready
+          <% } else if (tamperedCount === 0) { %>
+            All Safe
+          <% } else { %>
+            <%= tamperedCount %> Alert<%= tamperedCount === 1 ? '' : 's' %>
+          <% } %>
+        </span>
+        <span class="stat-meta">Checked before every view</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Privacy Level</span>
+        <span class="stat-value stat-value-sm">Maximum</span>
+        <span class="stat-meta">Unique lock per file</span>
+      </div>
+    </section>
+
+    <section class="card upload-card">
+      <form method="post" action="/upload" enctype="multipart/form-data" id="upload-form">
+        <input type="hidden" name="csrf_token" value="<%= csrfToken %>">
+        <div class="dropzone" id="dropzone" data-max-mb="<%= maxFileMb %>">
+          <input type="file" name="file" id="file-input" class="file-input" required>
+          <div class="dropzone-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+          <div class="dropzone-text">
+            <strong id="file-label">Add a private file (click or drag here)</strong>
+            <span class="muted" id="file-meta">Up to <%= maxFileMb %> MB. Both the file and its name are locked automatically.</span>
+          </div>
+          <button type="submit" class="btn btn-primary" id="upload-btn">Lock &amp; Save</button>
+        </div>
+        <div id="upload-warning" class="inline-warning hidden" role="alert"></div>
+      </form>
+    </section>
+
+    <section class="card table-card">
+      <div class="table-header table-header-split">
+        <div>
+          <h2>Your Locked Files</h2>
+          <p class="muted">Real filenames appear only after verifying each file's safety seal.</p>
+        </div>
+        <details class="how-it-works">
+          <summary>How is this protected?</summary>
+          <div class="how-panel">
+            <div><strong>Save:</strong> New random lock &rarr; scramble file &amp; name &rarr; wrap lock with your personal key &rarr; add tamper-proof seal.</div>
+            <div><strong>Open:</strong> Check seal &rarr; unwrap file lock &rarr; verify &amp; unlock &rarr; download exact original file.</div>
+            <div class="muted">Technical stack: AES-256-GCM, RSA-3072-OAEP, Ed25519 &amp; scrypt.</div>
+          </div>
+        </details>
+      </div>
+
+      <% if (files.length > 0) { %>
+        <div class="table-wrap">
+          <table class="vault-table">
+            <thead>
+              <tr>
+                <th>File Name</th>
+                <th>Size</th>
+                <th>Added (UTC)</th>
+                <th>Status</th>
+                <th class="col-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% for (const item of files) { %>
+                <tr class="<%= item.status !== 'verified' ? 'row-tampered' : '' %>">
+                  <td>
+                    <div class="file-name"><%= item.filename %></div>
+                    <div class="file-sub mono">Ref: <%= item.fileId.slice(0, 12) %>&hellip;</div>
+                  </td>
+                  <td>
+                    <div><%= item.originalSize !== null ? formatBytes(item.originalSize) : formatBytes(item.cipherSize) %></div>
+                    <div class="file-sub">Locked: <%= formatBytes(item.cipherSize) %></div>
+                  </td>
+                  <td class="nowrap muted"><%= item.createdAt.replace('T', ' ').replace('Z', '') %></td>
+                  <td>
+                    <% if (item.status === 'verified') { %>
+                      <span class="badge badge-success" title="<%= item.statusDetail %>"><%= item.statusLabel %></span>
+                    <% } else { %>
+                      <span class="badge badge-danger" title="<%= item.statusDetail %>"><%= item.statusLabel %></span>
+                      <div class="file-sub text-danger"><%= item.statusDetail %></div>
+                    <% } %>
+                  </td>
+                  <td class="col-actions">
+                    <div class="action-group">
+                      <button type="button" class="btn btn-secondary btn-xs inspect-btn" data-inspect-url="/files/<%= item.fileId %>/inspect" data-file-name="<%= item.filename %>">Details</button>
+                      <% if (item.status === 'verified') { %>
+                        <a href="/files/<%= item.fileId %>/download" class="btn btn-primary btn-xs">Download</a>
+                      <% } else { %>
+                        <a href="/files/<%= item.fileId %>/download" class="btn btn-danger-outline btn-xs">Check</a>
+                      <% } %>
+                      <button type="button" class="btn btn-danger-outline btn-xs delete-btn" data-delete-url="/files/<%= item.fileId %>/delete" data-file-name="<%= item.filename %>">Delete</button>
+                    </div>
+                  </td>
+                </tr>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+      <% } else { %>
+        <div class="empty-state">
+          <div class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="M9.5 12l1.8 1.8 3.7-3.8"/>
+            </svg>
+          </div>
+          <h3>Nothing locked yet</h3>
+          <p class="muted">Upload a document above to hide and protect it instantly.</p>
+        </div>
+      <% } %>
+    </section>
+
+    <!-- File Security Details Modal -->
+    <div class="modal-backdrop hidden" id="inspect-modal" role="dialog" aria-modal="true" aria-labelledby="inspect-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <h3 id="inspect-title">Security Details</h3>
+            <p class="muted" id="inspect-subtitle">How this file is protected</p>
+          </div>
+          <button type="button" class="modal-close" data-close-modal="inspect-modal" aria-label="Close modal">&times;</button>
+        </div>
+        <div class="modal-body" id="inspect-body">
+          <p class="muted">Checking safety seal&hellip;</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="inspect-modal">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div class="modal-backdrop hidden" id="delete-modal" role="dialog" aria-modal="true" aria-labelledby="delete-title">
+      <div class="modal-card modal-card-sm">
+        <div class="modal-header">
+          <h3 id="delete-title">Delete this file permanently?</h3>
+          <button type="button" class="modal-close" data-close-modal="delete-modal" aria-label="Close modal">&times;</button>
+        </div>
+        <div class="modal-body">
+          <p>This will permanently remove <strong id="delete-filename"></strong> from your vault. It cannot be undone.</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="delete-modal">Keep File</button>
+          <form method="post" id="delete-form" class="inline-form">
+            <input type="hidden" name="csrf_token" value="<%= csrfToken %>">
+            <button type="submit" class="btn btn-danger">Delete Forever</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <%- include('partials/footer') %>
+</body>
+</html>

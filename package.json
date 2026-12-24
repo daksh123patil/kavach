@@ -1,0 +1,23 @@
+{
+  "name": "kavach",
+  "version": "2.0.0",
+  "description": "Kavach — Privacy-First Hybrid Encrypted File Vault (Node.js, Express, MySQL, Dark/Light UI & Admin Panel)",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "create-admin": "node scripts/create-admin.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^16.4.7",
+    "ejs": "^3.1.10",
+    "express": "^5.1.0",
+    "multer": "^2.0.0",
+    "mysql2": "^3.12.0"
+  }
+}

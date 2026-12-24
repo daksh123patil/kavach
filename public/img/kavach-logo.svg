@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512" role="img" aria-label="Kavach logo">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0f1726"/>
+      <stop offset="100%" stop-color="#080d14"/>
+    </linearGradient>
+    <linearGradient id="shieldLeft" x1="14" y1="10" x2="32" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="shieldRight" x1="32" y1="10" x2="50" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#047857"/>
+    </linearGradient>
+    <linearGradient id="rimGrad" x1="12" y1="10" x2="52" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6ee7b7" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0.12"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded obsidian badge -->
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#bgGrad)" stroke="#10b981" stroke-opacity="0.32" stroke-width="1.5"/>
+
+  <!-- Left armor facet of shield -->
+  <path d="M32 10 L14 17.5 V31.5 C14 43.2 21.8 50.8 32 54.5 Z" fill="url(#shieldLeft)"/>
+
+  <!-- Right armor facet of shield -->
+  <path d="M32 10 L50 17.5 V31.5 C50 43.2 42.2 50.8 32 54.5 Z" fill="url(#shieldRight)"/>
+
+  <!-- Crisp inner rim highlight -->
+  <path d="M32 12.2 L16.2 18.9 V31.4 C16.2 41.6 22.9 48.3 32 52 C41.1 48.3 47.8 41.6 47.8 31.4 V18.9 Z" fill="none" stroke="url(#rimGrad)" stroke-width="1.2"/>
+
+  <!-- Subtle vault keyhole cutout -->
+  <circle cx="32" cy="29.5" r="5" fill="#09101a"/>
+  <path d="M29.4 33 L34.6 33 L35.8 42.5 H28.2 Z" fill="#09101a"/>
+
+  <!-- Center highlight ring inside keyhole -->
+  <circle cx="32" cy="29.5" r="2" fill="#34d399" fill-opacity="0.9"/>
+</svg>

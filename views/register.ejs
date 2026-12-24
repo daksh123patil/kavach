@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<%- include('partials/head', { title: 'Create Account' }) %>
+<body class="auth-body">
+  <div class="auth-topbar">
+    <div class="container auth-topbar-inner">
+      <a href="/login" class="brand-inline">
+        <img src="/static/img/kavach-logo.svg" alt="Kavach logo" class="brand-logo brand-logo-sm">
+        <span class="brand-name">Kavach</span>
+      </a>
+      <div class="auth-topbar-actions">
+        <a href="/login" class="subtle-link">Sign In</a>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch color theme" title="Switch dark / light mode">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+          <span class="theme-label">Light</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <main class="auth-shell">
+    <%- include('partials/flash', { flashes }) %>
+
+    <div class="auth-layout">
+      <section class="auth-hero">
+        <div class="status-pill">
+          <span class="live-dot" aria-hidden="true"></span>
+          Zero-Knowledge Setup
+        </div>
+
+        <h1>Private by design.<br>Built just for you.</h1>
+        <p class="hero-copy">
+          When you sign up, we build a personal set of digital locks that belong only to your
+          account. Not even the site admin can read your files or see your password.
+        </p>
+
+        <div class="step-list">
+          <div class="step-row">
+            <span class="step-num">1</span>
+            <div>
+              <strong>Your own digital lock</strong>
+              <p class="muted">Separate private keys keep your vault isolated from every other user.</p>
+            </div>
+          </div>
+          <div class="step-row">
+            <span class="step-num">2</span>
+            <div>
+              <strong>Password never saved</strong>
+              <p class="muted">We only keep locked keys. Your password unlocks them in memory while you're signed in.</p>
+            </div>
+          </div>
+          <div class="step-row">
+            <span class="step-num">3</span>
+            <div>
+              <strong>Quick password changes</strong>
+              <p class="muted">Update your password anytime without re-locking your saved files.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="privacy-callout warning-callout">
+          <strong>Heads up:</strong> Because we never save your password, forgotten passwords cannot
+          be reset. Pick a memorable passphrase with at least <%= minPasswordLength %> characters.
+        </div>
+      </section>
+
+      <section class="card auth-card">
+        <div class="card-shield-row">
+          <img src="/static/img/kavach-logo.svg" alt="Kavach logo" class="brand-logo brand-logo-lg">
+          <div>
+            <h2>Create your vault</h2>
+            <p class="muted">Setting up your personal keys takes just a second.</p>
+          </div>
+        </div>
+
+        <form method="post" action="/register" class="form-stack" autocomplete="off">
+          <input type="hidden" name="csrf_token" value="<%= csrfToken %>">
+
+          <div class="field">
+            <label for="username">Choose a username</label>
+            <input id="username" name="username" type="text" value="<%= username %>" placeholder="e.g. daksh.patil" minlength="3" maxlength="32" required autofocus>
+            <div class="field-hint">3–32 characters (letters, numbers, dot, underscore, hyphen).</div>
+          </div>
+
+          <div class="field">
+            <label for="password">Create a strong password</label>
+            <div class="password-wrap">
+              <input id="password" name="password" type="password" placeholder="At least <%= minPasswordLength %> characters" minlength="<%= minPasswordLength %>" data-min-length="<%= minPasswordLength %>" data-strength-output="pw-strength" autocomplete="new-password" required>
+              <button type="button" class="toggle-pw" data-target="password" aria-label="Show password">Show</button>
+            </div>
+            <div id="pw-strength" class="field-hint">Use a short sentence or mix of words for the strongest protection.</div>
+          </div>
+
+          <div class="field">
+            <label for="confirm_password">Repeat password</label>
+            <div class="password-wrap">
+              <input id="confirm_password" name="confirm_password" type="password" placeholder="Type it again to confirm" minlength="<%= minPasswordLength %>" autocomplete="new-password" required>
+              <button type="button" class="toggle-pw" data-target="confirm_password" aria-label="Show password">Show</button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block" id="register-submit">Create My Private Vault</button>
+        </form>
+
+        <div class="auth-switch">
+          Already have a vault? <a href="/login">Sign in here</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <%- include('partials/footer') %>
+</body>
+</html>

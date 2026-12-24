@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<%- include('partials/head', { title: 'Admin Console' }) %>
+<body>
+  <%- include('partials/topbar') %>
+
+  <main class="container">
+    <%- include('partials/flash', { flashes }) %>
+
+    <section class="page-head page-head-split">
+      <div>
+        <h1>Admin Console</h1>
+        <p class="muted">Manage accounts, sign-in lockouts, storage health, and security activity (MySQL-backed).</p>
+      </div>
+      <div class="privacy-badge privacy-badge-blue">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+          <line x1="1" y1="1" x2="23" y2="23"/>
+        </svg>
+        <span>Zero-knowledge view</span>
+      </div>
+    </section>
+
+    <div class="privacy-callout admin-privacy-banner">
+      <strong>User privacy stays intact:</strong> As an administrator, you can pause accounts, clear wrong-password lockouts,
+      and inspect system activity. You <strong>cannot</strong> view any user's password, filenames, or locked file contents.
+    </div>
+
+    <section class="stats-grid stats-grid-admin" aria-label="System summary">
+      <div class="stat-card">
+        <span class="stat-label">Total Accounts</span>
+        <span class="stat-value"><%= overview.totalUsers %></span>
+        <span class="stat-meta"><%= overview.activeUsers %> active &middot; <%= overview.suspendedUsers %> paused</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Active Now</span>
+        <span class="stat-value text-success"><%= overview.activeSessionsNow %></span>
+        <span class="stat-meta">Unlocked sessions in memory</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Locked Files</span>
+        <span class="stat-value"><%= overview.totalFiles %></span>
+        <span class="stat-meta"><%= formatBytes(overview.totalCipherBytes) %> total storage</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Security Alerts</span>
+        <span class="stat-value <%= (overview.lockedAccounts + overview.tamperAlerts) > 0 ? 'text-warning' : 'text-success' %>">
+          <%= overview.lockedAccounts %> paused / <%= overview.tamperAlerts %> blocked
+        </span>
+        <span class="stat-meta">Login lockouts &amp; tamper blocks</span>
+      </div>
+    </section>
+
+    <% if (lockouts.length > 0) { %>
+      <section class="card table-card section-gap">
+        <div class="table-header">
+          <div>
+            <h2>Paused Sign-Ins (Too Many Wrong Attempts)</h2>
+            <p class="muted">Clear a lockout if someone accidentally mistyped their password too many times.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="vault-table">
+            <thead>
+              <tr>
+                <th>Username</th>
+                <th>Source</th>
+                <th>Failed Tries</th>
+                <th>Time Left</th>
+                <th class="col-actions">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% for (const lock of lockouts) { %>
+                <tr>
+                  <td class="file-name"><%= lock.username %></td>
+                  <td class="mono muted"><%= lock.clientIp %></td>
+                  <td><%= lock.failedCount %></td>
+                  <td><span class="badge badge-warning"><%= lock.remainingSeconds %>s</span></td>
+                  <td class="col-actions">
+                    <form method="post" action="/admin/lockouts/clear" class="inline-form">
+                      <input type="hidden" name="csrf_token" value="<%= csrfToken %>">
+                      <input type="hidden" name="username" value="<%= lock.username %>">
+                      <button type="submit" class="btn btn-secondary btn-xs">Clear Pause</button>
+                    </form>
+                  </td>
+                </tr>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    <% } %>
+
+    <section class="card table-card section-gap">
+      <div class="table-header">
+        <div>
+          <h2>Accounts</h2>
+          <p class="muted">Pause or remove accounts when needed. Pausing immediately signs the user out.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="vault-table">
+          <thead>
+            <tr>
+              <th>Account</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Files</th>
+              <th>Storage</th>
+              <th>Last Sign-In</th>
+              <th class="col-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% for (const acct of users) { %>
+              <tr>
+                <td>
+                  <div class="file-name"><%= acct.displayUsername %></div>
+                  <div class="file-sub">Joined <%= formatDate(acct.createdAt) %></div>
+                </td>
+                <td>
+                  <span class="badge <%= acct.role === 'admin' ? 'badge-info' : 'badge-neutral' %>">
+                    <%= acct.role === 'admin' ? 'Admin' : 'Member' %>
+                  </span>
+                </td>
+                <td>
+                  <span class="badge <%= acct.status === 'active' ? 'badge-success' : 'badge-danger' %>">
+                    <%= acct.status === 'active' ? 'Active' : 'Paused' %>
+                  </span>
+                </td>
+                <td><%= acct.fileCount %></td>
+                <td><%= formatBytes(acct.totalCipherBytes) %></td>
+                <td class="nowrap muted"><%= formatDate(acct.lastLoginAt) %></td>
+                <td class="col-actions">
+                  <% if (acct.id === currentAdminId) { %>
+                    <span class="muted small-note">You</span>
+                  <% } else { %>
+                    <div class="action-group">
+                      <form method="post" action="/admin/users/<%= acct.id %>/unlock" class="inline-form">
+                        <input type="hidden" name="csrf_token" value="<%= csrfToken %>">
+                        <button type="submit" class="btn btn-secondary btn-xs">Clear Lock</button>
+                      </form>
+                      <form method="post" action="/admin/users/<%= acct.id %>/toggle-status" class="inline-form">
+                        <input type="hidden" name="csrf_token" value="<%= csrfToken %>">
+                        <button type="submit" class="btn <%= acct.status === 'active' ? 'btn-warning-outline' : 'btn-primary' %> btn-xs">
+                          <%= acct.status === 'active' ? 'Pause' : 'Restore' %>
+                        </button>
+                      </form>
+                      <button type="button" class="btn btn-danger-outline btn-xs delete-user-btn" data-delete-url="/admin/users/<%= acct.id %>/delete" data-user-name="<%= acct.displayUsername %>" data-file-count="<%= acct.fileCount %>">Delete</button>
+                    </div>
+                  <% } %>
+                </td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="admin-split-grid">
+      <section class="card table-card">
+        <div class="table-header">
+          <div>
+            <h2>Storage Health (Encrypted Records)</h2>
+            <p class="muted">Filenames and contents are intentionally hidden.</p>
+          </div>
+        </div>
+        <% if (encryptedFiles.length > 0) { %>
+          <div class="table-wrap">
+            <table class="vault-table">
+              <thead>
+                <tr>
+                  <th>Reference</th>
+                  <th>Owner</th>
+                  <th>Size</th>
+                  <th>File on Disk</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% for (const f of encryptedFiles) { %>
+                  <tr>
+                    <td>
+                      <div class="mono file-sub-strong"><%= f.fileId.slice(0, 12) %>&hellip;</div>
+                      <div class="file-sub">Name: Hidden (locked)</div>
+                    </td>
+                    <td><%= f.ownerUsername %></td>
+                    <td class="nowrap"><%= formatBytes(f.cipherSize) %></td>
+                    <td>
+                      <% if (f.blobExists) { %>
+                        <span class="badge badge-success">Present</span>
+                      <% } else { %>
+                        <span class="badge badge-danger">Missing</span>
+                      <% } %>
+                    </td>
+                  </tr>
+                <% } %>
+              </tbody>
+            </table>
+          </div>
+        <% } else { %>
+          <div class="empty-state compact-empty">
+            <p class="muted">No files stored yet.</p>
+          </div>
+        <% } %>
+      </section>
+
+      <section class="card table-card">
+        <div class="table-header table-header-split">
+          <div>
+            <h2>Security Activity Log</h2>
+            <p class="muted">Recent events stored in MySQL.</p>
+          </div>
+          <div class="filter-pills" role="navigation" aria-label="Filter activity log">
+            <a href="/admin?category=all" class="filter-pill <%= selectedCategory === 'all' ? 'active' : '' %>">All</a>
+            <a href="/admin?category=account" class="filter-pill <%= selectedCategory === 'account' ? 'active' : '' %>">Accounts</a>
+            <a href="/admin?category=file" class="filter-pill <%= selectedCategory === 'file' ? 'active' : '' %>">Files</a>
+            <a href="/admin?category=security" class="filter-pill <%= selectedCategory === 'security' ? 'active' : '' %>">Alerts</a>
+            <a href="/admin?category=admin" class="filter-pill <%= selectedCategory === 'admin' ? 'active' : '' %>">Admin</a>
+          </div>
+        </div>
+        <% if (auditLogs.length > 0) { %>
+          <div class="activity-list">
+            <% for (const log of auditLogs) { %>
+              <div class="activity-item">
+                <span class="activity-dot dot-<%= log.severity %>" aria-hidden="true"></span>
+                <div class="activity-body">
+                  <div class="activity-summary"><%= log.summary %></div>
+                  <div class="activity-meta">
+                    <span><%= formatDate(log.created_at) %></span>
+                    <% if (log.client_ip) { %>
+                      &middot; <span class="mono"><%= log.client_ip %></span>
+                    <% } %>
+                  </div>
+                </div>
+              </div>
+            <% } %>
+          </div>
+        <% } else { %>
+          <div class="empty-state compact-empty">
+            <p class="muted">No events in this filter yet.</p>
+          </div>
+        <% } %>
+      </section>
+    </div>
+
+    <!-- Delete Account Modal -->
+    <div class="modal-backdrop hidden" id="delete-user-modal" role="dialog" aria-modal="true" aria-labelledby="delete-user-title">
+      <div class="modal-card modal-card-sm">
+        <div class="modal-header">
+          <h3 id="delete-user-title">Delete this account?</h3>
+          <button type="button" class="modal-close" data-close-modal="delete-user-modal" aria-label="Close modal">&times;</button>
+        </div>
+        <div class="modal-body">
+          <p>This permanently deletes <strong id="delete-user-name"></strong> and all <strong id="delete-user-files">0</strong> locked file(s) belonging to them. This cannot be undone.</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="delete-user-modal">Cancel</button>
+          <form method="post" id="delete-user-form" class="inline-form">
+            <input type="hidden" name="csrf_token" value="<%= csrfToken %>">
+            <button type="submit" class="btn btn-danger">Delete Account</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <%- include('partials/footer') %>
+</body>
+</html>

@@ -1,0 +1,11 @@
+<% if (flashes && flashes.length > 0) { %>
+  <div class="flash-stack" role="status" aria-live="polite">
+    <% for (const item of flashes) { %>
+      <div class="flash flash-<%= item.type %>">
+        <span class="flash-dot" aria-hidden="true"></span>
+        <span class="flash-text"><%= item.message %></span>
+        <button type="button" class="flash-close" aria-label="Dismiss message">&times;</button>
+      </div>
+    <% } %>
+  </div>
+<% } %>
